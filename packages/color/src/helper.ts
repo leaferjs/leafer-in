@@ -4,11 +4,6 @@ import { isObject, isString, isUndefined } from '@leafer-ui/draw'
 import { colorNames } from './colors'
 
 
-const rgbMatch = /^rgb\((\d+),\s*(\d+),\s*(\d+)/i
-const rgbaMatch = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*(\d*\.?\d+)/i
-
-const hslMatch = /^hsl\((\d+),\s*(\d+)%\s*,\s*(\d+)%/i
-const hslaMatch = /^hsla\((\d+),\s*(\d+)%\s*,\s*(\d+)%\s*,\s*(\d*\.?\d+)/i
 
 const int = parseInt, float = parseFloat, { round } = Math
 
@@ -36,13 +31,9 @@ export function colorToRGBA(color: IColor, opacity?: number): IRGBA {
                     break
                 case 'R':
                 case 'r':
-                    if (color[4] === '(' && rgbaMatch.test(color)) RGBA = rgbaToRGBA(color)
-                    else if (color[3] === '(' && rgbMatch.test(color)) RGBA = rgbToRGBA(color)
-                    break
                 case 'H':
                 case 'h':
-                    if (color[4] === '(' && hslaMatch.test(color)) RGBA = hslaToRGBA(color)
-                    else if (color[3] === '(' && hslMatch.test(color)) RGBA = hslToRGBA(color)
+                    RGBA = funcToRGBA(color)
                     break
             }
 
@@ -111,35 +102,44 @@ function hexToRGBA(color: string): IRGBA {
 }
 
 
-function rgbToRGBA(color: string): IRGBA {
-    const match = rgbMatch.exec(color) // rgb(255, 255, 255)
-    return {
-        r: int(match[1]),
-        g: int(match[2]),
-        b: int(match[3]),
-        a: 1
+const funcMatch = /^(rgb|rgba|hsl|hsla)\(([^()]*)\)\s*$/i
+
+// 解析 rgb()/rgba()/hsl()/hsla()，支持逗号或空格分隔、斜杠 alpha、百分比通道与百分比 alpha
+function funcToRGBA(color: string): IRGBA | undefined {
+    const match = funcMatch.exec(color.trim())
+    if (!match) return undefined
+
+    const parts = match[2].trim().split(/\s*[,\/]\s*|\s+/).filter(part => part !== '')
+    if (parts.length < 3 || parts.length > 4) return undefined
+
+    const alpha = parts.length === 4 ? parseAlpha(parts[3]) : 1
+    if (isNaN(alpha)) return undefined
+
+    if (match[1][0].toLowerCase() === 'r') {
+        const r = parseRGB(parts[0]), g = parseRGB(parts[1]), b = parseRGB(parts[2])
+        if (isNaN(r) || isNaN(g) || isNaN(b)) return undefined
+        return { r, g, b, a: alpha }
     }
+
+    const h = parseFloat(parts[0]), s = parseFloat(parts[1]), l = parseFloat(parts[2])
+    if (isNaN(h) || isNaN(s) || isNaN(l)) return undefined
+    return hsla(((h % 360) + 360) % 360, s, l, alpha)
 }
 
-function rgbaToRGBA(color: string): IRGBA {
-    const match = rgbaMatch.exec(color) // rgba(255, 255, 255, 1)
-    return {
-        r: int(match[1]),
-        g: int(match[2]),
-        b: int(match[3]),
-        a: float(match[4])
-    }
+function parseRGB(value: string): number {
+    const num = parseFloat(value)
+    if (isNaN(num)) return NaN
+    return round(clamp(value.endsWith('%') ? num * 2.55 : num, 0, 255))
 }
 
-
-function hslToRGBA(color: string): IRGBA {
-    const match = hslMatch.exec(color) // hsl(360,100%, 100%)
-    return hsla(float(match[1]), float(match[2]), float(match[3]), 1)
+function parseAlpha(value: string): number {
+    const num = parseFloat(value)
+    if (isNaN(num)) return NaN
+    return clamp(value.endsWith('%') ? num / 100 : num, 0, 1)
 }
 
-function hslaToRGBA(color: string): IRGBA {
-    const match = hslaMatch.exec(color) // hsl(360,100%, 100%, 1)
-    return hsla(float(match[1]), float(match[2]), float(match[3]), float(match[4]))
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value))
 }
 
 
