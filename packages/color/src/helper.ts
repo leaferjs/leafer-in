@@ -5,10 +5,10 @@ import { colorNames } from './colors'
 
 
 const rgbMatch = /^rgb\((\d+),\s*(\d+),\s*(\d+)/i
-const rgbaMatch = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*(\d*\.?\d+)/i
+const rgbaMatch = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*(\d*\.?\d+)(%?)/i
 
 const hslMatch = /^hsl\((\d+),\s*(\d+)%\s*,\s*(\d+)%/i
-const hslaMatch = /^hsla\((\d+),\s*(\d+)%\s*,\s*(\d+)%\s*,\s*(\d*\.?\d+)/i
+const hslaMatch = /^hsla\((\d+),\s*(\d+)%\s*,\s*(\d+)%\s*,\s*(\d*\.?\d+)(%?)/i
 
 const int = parseInt, float = parseFloat, { round } = Math
 
@@ -127,7 +127,7 @@ function rgbaToRGBA(color: string): IRGBA {
         r: int(match[1]),
         g: int(match[2]),
         b: int(match[3]),
-        a: float(match[4])
+        a: match[5] ? float(match[4]) / 100 : float(match[4])
     }
 }
 
@@ -139,7 +139,7 @@ function hslToRGBA(color: string): IRGBA {
 
 function hslaToRGBA(color: string): IRGBA {
     const match = hslaMatch.exec(color) // hsl(360,100%, 100%, 1)
-    return hsla(float(match[1]), float(match[2]), float(match[3]), float(match[4]))
+    return hsla(float(match[1]), float(match[2]), float(match[3]), match[5] ? float(match[4]) / 100 : float(match[4]))
 }
 
 
