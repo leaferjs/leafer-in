@@ -1,6 +1,6 @@
 {
   "name": "@leafer-in/interface",
-  "version": "2.3.6",
+  "version": "2.4.0",
   "description": "@leafer-in/interface",
   "author": "Chao (Leafer) Wan",
   "license": "MIT",
@@ -21,7 +21,7 @@
     "leaferjs"
   ],
   "peerDependencies": {
-    "@leafer-ui/interface": "^2.3.6",
-    "@leafer/interface": "^2.3.6"
+    "@leafer-ui/interface": "^2.4.0",
+    "@leafer/interface": "^2.4.0"
   }
 }
