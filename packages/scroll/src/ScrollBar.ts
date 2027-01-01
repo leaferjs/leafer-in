@@ -74,28 +74,32 @@ export class ScrollBar extends Group implements IScrollBar {
         const bounds = canvas.bounds.clone().shrink(padding)
         const totalBounds = bounds.clone().add(worldRenderBounds)
 
-        const ratioX = this.ratioX = bounds.width / totalBounds.width
-        const ratioY = this.ratioY = bounds.height / totalBounds.height
-        const scrollRatioX = (bounds.x - totalBounds.x) / totalBounds.width
-        const scrollRatioY = (bounds.y - totalBounds.y) / totalBounds.height
+        const ratioX = bounds.width / totalBounds.width
+        const ratioY = bounds.height / totalBounds.height
         const showScrollXBar = ratioX < 1
         const showScrollYBar = ratioY < 1
 
         const { scrollXBar, scrollYBar } = this
-        const { x, y, width, height } = bounds.shrink([2, showScrollYBar ? scrollYBar.width + 6 : 2, showScrollXBar ? scrollXBar.height + 6 : 2, 2])
+        const { x, y, width, height } = bounds.clone().shrink([2, showScrollYBar ? scrollYBar.width + 6 : 2, showScrollXBar ? scrollXBar.height + 6 : 2, 2])
+        const thumbWidth = width > 0 ? Math.min(width, Math.max(width * ratioX, minSize)) : 0
+        const thumbHeight = height > 0 ? Math.min(height, Math.max(height * ratioY, minSize)) : 0
+
+        // 用滑块的实际可移动距离换算内容位移，拖动和重绘共用同一比例
+        this.ratioX = showScrollXBar && width > 0 ? (width - thumbWidth) / (totalBounds.width - bounds.width) : 0
+        this.ratioY = showScrollYBar && height > 0 ? (height - thumbHeight) / (totalBounds.height - bounds.height) : 0
 
         scrollXBar.set({
-            x: x + width * scrollRatioX,
+            x: x + (bounds.x - totalBounds.x) * this.ratioX,
             y: y + height + 2,
-            width: Math.max(width * ratioX, minSize),
-            visible: showScrollXBar
+            width: thumbWidth,
+            visible: showScrollXBar && width > 0
         })
 
         scrollYBar.set({
             x: x + width + 2,
-            y: y + height * scrollRatioY,
-            height: Math.max(height * ratioY, minSize),
-            visible: showScrollYBar
+            y: y + (bounds.y - totalBounds.y) * this.ratioY,
+            height: thumbHeight,
+            visible: showScrollYBar && height > 0
         })
     }
 
@@ -105,6 +109,7 @@ export class ScrollBar extends Group implements IScrollBar {
         this.app.config.move.dragOut = false
 
         const scrollX = e.current === this.scrollXBar
+        if (!(scrollX ? this.ratioX : this.ratioY)) return
         const move = this.target.leafer.getValidMove(scrollX ? -e.moveX / this.ratioX : 0, scrollX ? 0 : -e.moveY / this.ratioY)
         this.target.moveWorld(move.x, move.y)
         e.current.moveWorld(move.x && -move.x * this.ratioX, move.y && -move.y * this.ratioY)
